@@ -76,62 +76,69 @@ cd /root/iot/esp/esp-idf
 . ./export.sh
 ```
 
-# Flash the program
+# Flash firmware
 
 | Field | Value |
 | -- | -- |
 | Location | PC (laptop) |
-| OS | Win11 WSL2 |
-| Kernel | 5.10.16.3-microsoft-standard-WSL2 |
-| CPU | f8 |
-| RAM | 8 GB |
+| OS | Win11 PowerShell |
+| CPU | 4 cores / 8 threads |
+| RAM | 16 GB |
 | SWAP | 2 GB |
 
 1. Prerequisites
 
 ```
-# Update WSL2
-wsl --shutdown
-wsl --update
+# On Powershell with admin
+# python --version
+# Python 3.13.5
+pip install --proxy http://10.144.1.10:8080 esptool
 
-# Install esptool tool in WSL2
-python3 -m pip install esptool
-export PATH=$PATH:/opt/Python/bin/
 esptool version
-
-# Forward COM port to WSL2
-# In PowerShell (as Administrator):
-# Download the usbipd msi package from https://github.com/dorssel/usbipd-win/releases
-
-# On Windows PowerShell with Admin run
-# The tool path C:\'Program Files'\usbipd-win\usbipd.exe
-PS C:\WINDOWS\system32> usbipd list
-BUSID  VID:PID    DEVICE                                                        STATE
-2-1    1bcf:0005  USB Input Device                                              Not shared
-2-2    04f2:b6bf  HP HD Camera, HP IR Camera                                    Not shared
-2-4    303a:1001  USB Serial Device (COM4), USB JTAG/serial debug unit          Not shared
-2-10   8087:0026  Intel(R) Wireless Bluetooth(R)                                Not shared
-
-# List All Distributions
-PS C:\WINDOWS\system32> wsl -l -v
-  NAME            STATE           VERSION
-* wsl-vpnkit      Running         2
-  Ubuntu-22.04    Running         2
-  Ubuntu          Stopped         2
-
-# Share the device from Windows
-PS C:\WINDOWS\system32> usbipd attach --busid 2-4 --wsl
-
-# To solve: usbipd: warning: A firewall appears to be blocking the connection; ensure TCP port 3240 is allowed
-
-# List WSL2 devices
-ls /dev/ttyUSB*
 ```
+
+2. Find the COM port.
+
+```
+Get-WmiObject Win32_SerialPort
+
+Name                        : USB Serial Device (COM4)
+```
+
+- **Border router (ESP32-S3)**
+
+    ```powershell
+    cd C:\path\to\border_router_bins
+
+    python -m esptool --chip esp32s3 -b 460800 -p COM4 --before default_reset --after hard_reset write_flash `
+        --flash_mode dio --flash_size 8MB --flash_freq 80m `
+        0x0 bootloader.bin 0x8000 partition-table.bin 0x1d000 ota_data_initial.bin 0x20000 thread_border_router.bin 0x4c0000 rcp_fw.bin
+    ```
+
+- **Border router coprocessor (ESP32-H2)**
+
+    ```powershell
+    cd C:\path\to\ot_rcp_bins
+
+    python -m esptool --chip esp32h2 -b 460800 -p COM4 --before default_reset --after hard_reset write_flash `
+        --flash_mode dio --flash_size 2MB --flash_freq 48m `
+        0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 esp_ot_rcp.bin
+    ```
+
+- **Light board (ESP32-H2)**
+
+    ```powershell
+    cd C:\Users\shanewa\WORK\SBC\IoT\artifacts\light_bins_闫工\light_bins
+
+    python -m esptool --chip esp32h2 -b 460800 -p COM4 --before default_reset --after hard_reset write_flash `
+        --flash_mode dio --flash_size 4MB --flash_freq 48m `
+        0x0 bootloader.bin 0xc000 partition-table.bin 0x1d000 ota_data_initial.bin 0x20000 light.bin
+    ```
 
 # References
 
 - [官方仓库](https://github.com/project-chip/connectedhomeip)
-- [乐鑫基于官方仓库适配自己产品的仓库](https://github.com/espressif/esp-matter)
+- [Espressif's SDK for Matter](https://github.com/espressif/esp-matter)
 - [Working with the CHIP Tool](https://project-chip.github.io/connectedhomeip-doc/development_controllers/chip-tool/chip_tool_guide.html?utm_source=chatgpt.com)
 - [Home Assistant Frontend](https://github.com/home-assistant/frontend)
 - [Home Assistant Frontend development](https://developers.home-assistant.io/docs/frontend/development/)
@@ -139,3 +146,4 @@ ls /dev/ttyUSB*
 - [ESP32-H2-DevKitM-1](https://docs.espressif.com/projects/esp-dev-kits/zh_CN/latest/esp32h2/esp32-h2-devkitm-1/index.html)
 - [ESP32-h2烧录步骤](https://docs.espressif.com/projects/esp-idf/zh_CN/latest/esp32h2/get-started/index.html)
 - [WSL2 Connect USB devices](https://learn.microsoft.com/en-us/windows/wsl/connect-usb)
+- [ESP Matter](https://docs.espressif.com/projects/esp-faq/zh_CN/latest/application-solution/esp-matter.html)
