@@ -41,13 +41,13 @@ chmod +x gn
 
 2. Clone esp-idf code.
 
-*Note: Get the latest stable version from [stable/esp32/](https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32/). The current latest version is [v5.5.1](https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32/). But we use `v5.1.2` to be compatible with the `Matter` build.*
+*Note: Get the latest stable version from [stable/esp32/](https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32/). The current latest versio.n is [v5.5.1](https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32/). But we use `v5.4.1` to be compatible with the `Matter` build.*
 
 ```
 mkdir ~/esp
 cd ~/esp
 
-git clone --recursive --branch v5.1.2 https://github.com/espressif/esp-idf.git
+git clone --recursive --branch v5.4.1 https://github.com/espressif/esp-idf.git
 ```
 
 3. Install tools.
@@ -88,40 +88,9 @@ cd esp-matter
 export ESP_MATTER_PATH=$(pwd)
 
 ./install.sh
-
-cd ./connectedhomeip/connectedhomeip/scripts
-
-source ./scripts/activate.sh
-
-cd ../../
-
-. ./export.sh
 ```
 
-2. Double-check the IDF and Matter version are compatible.
-
-The ESP-IDF version must be compatible with the Matter (connectedhomeip) submodule version, or it can lead to compilation error: `'CONFIG_ESP_WIFI_DYNAMIC_RX_MGMT_BUF' was not declared in this scope`.
-
-Matter’s ESP32 platform layer (as of late 2024 / early 2025) officially supports ESP-IDF `v5.1.2`.
-
-To check your current IDF version:
-
-```
-cd $IDF_PATH
-git describe --tags
-v5.1.2
-```
-
-If not `v5.1.2`, you should downgrade IDF:
-
-```
-cd $IDF_PATH
-git fetch origin
-git checkout v5.1.2
-git submodule update --init --recursive
-```
-
-3. Build.
+2. Build.
 
 For more targets, check below table:
 
@@ -159,7 +128,20 @@ find build -name "*.bin" | grep -v CMakeFiles
 pkg_name="esp32h2_rcp"
 ```
 
-4. Package the artifacts.
+- Light
+
+```
+. ~/esp/esp-idf/export.sh
+export ESP_MATTER_PATH=/root/esp/esp-matter
+cd ~/esp/esp-matter/examples/light
+rm -rf build && idf.py fullclean
+idf.py set-target esp32h2
+time idf.py build
+find build -name "*.bin" | grep -v CMakeFiles
+pkg_name="esp32h2_light"
+```
+
+3. Package the artifacts.
 
 ```
 zip -j build/"${pkg_name}"_firmware.zip $(find build -name "*.bin" | grep -v CMakeFiles)
@@ -200,9 +182,9 @@ Name                        : USB Serial Device (COM4)
     ```powershell
     cd C:\Users\shanewa\WORK\SBC\IoT\artifacts\firmwares\esp32s3_controller_firmware
 
-    python -m esptool --chip esp32s3 -b 460800 -p COM4 --before default_reset --after hard_reset write_flash `
-        --flash_mode dio --flash_size 8MB --flash_freq 80m `
-        0x0 bootloader.bin 0x8000 partition-table.bin 0x1d000 ota_data_initial.bin 0x20000 thread_border_router.bin 0x4c0000 controller.bin
+    python -m esptool --chip esp32s3 -b 460800 -p COM6 --before default_reset --after hard_reset write_flash `
+        --flash_mode dio --flash_size 4MB --flash_freq 80m `
+        0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 controller.bin
     ```
 
 - **ESP32-H2: RCP**
@@ -210,9 +192,19 @@ Name                        : USB Serial Device (COM4)
     ```powershell
     cd C:\Users\shanewa\WORK\SBC\IoT\artifacts\firmwares\esp32h2_rcp_firmware
 
-    python -m esptool --chip esp32h2 -b 460800 -p COM4 --before default_reset --after hard_reset write_flash `
+    python -m esptool --chip esp32h2 -b 460800 -p COM5 --before default_reset --after hard_reset write_flash `
         --flash_mode dio --flash_size 2MB --flash_freq 48m `
         0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 esp_ot_rcp.bin
+    ```
+
+- **ESP32-H2: Light**
+
+    ```powershell
+    cd C:\Users\shanewa\WORK\SBC\IoT\artifacts\firmwares\esp32h2_light_firmware
+
+    python -m esptool --chip esp32h2 -b 460800 -p COM4 --before default_reset --after hard_reset write_flash `
+        --flash_mode dio --flash_size 4MB --flash_freq 48m `
+        0x0  bootloader.bin 0xc000  partition-table.bin 0x1d000  ota_data_initial.bin 0x20000  light.bin
     ```
 
 # References
